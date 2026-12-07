@@ -97,3 +97,19 @@ def test_requires_grad_propagation(
 
     if not expected:
         assert c._prev == ()
+
+
+def test_sum_forward():
+    a = Tensor([2, 4, 6])
+    b = a.sum()
+
+    assert b.data == 12.0
+    assert b.shape == ()
+
+
+def test_mean_forward():
+    a = Tensor([2, 4, 6])
+    b = a.mean()
+
+    assert b.data == 4.0
+    assert b.shape == ()

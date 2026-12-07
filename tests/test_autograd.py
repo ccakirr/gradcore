@@ -111,3 +111,45 @@ def test_requires_grad_false(
         assert b.grad is None
 
     np.testing.assert_allclose(c.grad, 1.0)
+
+
+def test_sum_backward():
+    a = Tensor([2, 4, 6], requires_grad=True)
+    b = a.sum()
+    b.backward()
+
+    np.testing.assert_allclose(a.grad, [1, 1, 1])
+
+
+def test_mean_backward():
+    a = Tensor([2, 4, 6], requires_grad=True)
+    b = a.mean()
+    b.backward()
+
+    np.testing.assert_allclose(a.grad, [1/3, 1/3, 1/3])
+
+
+def test_sum_chain_rule():
+    a = Tensor([2, 4, 6], requires_grad=True)
+    b = a.sum() * 5
+    b.backward()
+
+    np.testing.assert_allclose(a.grad, [5, 5, 5])
+
+
+def test_mean_chain_rule():
+    a = Tensor([2, 4, 6], requires_grad=True)
+    b = a.mean() * 6
+    b.backward()
+
+    np.testing.assert_allclose(a.grad, [2, 2, 2])
+
+
+@pytest.mark.parametrize("method", ["sum", "mean"])
+def test_reduction_without_grad(method):
+    a = Tensor([2, 4, 6])
+    b = getattr(a, method)()
+
+    assert b.requires_grad is False
+    assert b._prev == ()
+    assert b.grad is None

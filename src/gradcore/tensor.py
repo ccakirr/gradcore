@@ -98,3 +98,39 @@ class Tensor():
         topo[-1].grad = np.ones_like(topo[-1].data)
         for t in reversed(topo):
             t._backward()
+
+    def sum(self) -> "Tensor":
+        result = Tensor(np.sum(self.data), self.requires_grad)
+
+        if self.requires_grad:
+            result._prev = (self,)
+            result._op = "sum"
+
+            def backward():
+                if self.requires_grad:
+                    if self.grad is None:
+                        self.grad = np.zeros_like(self.data)
+                    self.grad += result.grad * np.ones_like(self.data)
+
+            result._backward = backward
+
+        return result
+
+    def mean(self) -> "Tensor":
+        result = Tensor(np.mean(self.data), self.requires_grad)
+
+        if self.requires_grad:
+            result._prev = (self,)
+            result._op = "mean"
+
+            def backward():
+                if self.requires_grad:
+                    if self.grad is None:
+                        self.grad = np.zeros_like(self.data)
+                    self.grad += (
+                        (result.grad * np.ones_like(self.data)) / self.size
+                    )
+
+            result._backward = backward
+
+        return result
