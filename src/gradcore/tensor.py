@@ -1,0 +1,100 @@
+import numpy as np
+
+
+class Tensor():
+    def __init__(self, data, requires_grad: bool = False):
+        self.data = np.array(data, dtype=np.float64)
+        self.requires_grad = requires_grad
+        self.grad = None
+        self._prev = ()
+        self._op = ""
+        self._backward = lambda: None
+
+    @property
+    def shape(self):
+        return self.data.shape
+
+    @property
+    def dtype(self):
+        return self.data.dtype
+
+    @property
+    def ndim(self):
+        return self.data.ndim
+
+    @property
+    def size(self):
+        return self.data.size
+
+    def __add__(self, other) -> "Tensor":
+        if not isinstance(other, Tensor):
+            other = Tensor(other)
+        if self.requires_grad or other.requires_grad:
+            result = Tensor(other.data + self.data, True)
+            result._prev = (self, other)
+            result._op = "add"
+
+            def backward():
+                if self.requires_grad:
+                    if self.grad is None:
+                        self.grad = np.zeros_like(self.data)
+                    self.grad += result.grad
+
+                if other.requires_grad:
+                    if other.grad is None:
+                        other.grad = np.zeros_like(other.data)
+                    other.grad += result.grad
+
+            result._backward = backward
+        else:
+            result = Tensor(other.data + self.data, False)
+
+        return result
+
+    def __mul__(self, other) -> "Tensor":
+        if not isinstance(other, Tensor):
+            other = Tensor(other)
+        if self.requires_grad or other.requires_grad:
+            result = Tensor(other.data * self.data, True)
+            result._prev = (self, other)
+            result._op = "mul"
+
+            def backward():
+                if self.requires_grad:
+                    if self.grad is None:
+                        self.grad = np.zeros_like(self.data)
+                    self.grad += result.grad * other.data
+
+                if other.requires_grad:
+                    if other.grad is None:
+                        other.grad = np.zeros_like(other.data)
+                    other.grad += result.grad * self.data
+
+            result._backward = backward
+        else:
+            result = Tensor(other.data * self.data, False)
+
+        return result
+
+    def __radd__(self, other) -> "Tensor":
+        return self.__add__(other)
+
+    def __rmul__(self, other) -> "Tensor":
+        return self.__mul__(other)
+
+    def backward(self):
+        topo = []
+        visited = set()
+
+        def build_topo(tensor):
+            if tensor in visited:
+                return
+            for t in tensor._prev:
+                build_topo(t)
+            topo.append(tensor)
+            visited.add(tensor)
+
+        build_topo(self)
+        topo[-1].grad = np.ones_like(topo[-1].data)
+        for t in reversed(topo):
+            t._backward()

@@ -1,0 +1,49 @@
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gradcore"
+version = "0.1.0"
+description = "A NumPy-based tensor library and reverse-mode automatic differentiation engine built from scratch."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+    { name = "Caner Çakır" }
+]
+
+dependencies = [
+    "numpy>=1.26"
+]
+
+keywords = [
+    "autograd",
+    "autodiff",
+    "tensor",
+    "deep-learning",
+    "machine-learning",
+    "numpy"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "build",
+    "twine"
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+
+[tool.coverage.run]
+source = ["gradcore"]
+
+[tool.coverage.report]
+show_missing = true
