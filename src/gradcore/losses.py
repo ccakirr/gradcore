@@ -1,4 +1,4 @@
-from gradcore.tensor import Tensor
+from gradcore import Tensor
 import numpy as np
 
 
