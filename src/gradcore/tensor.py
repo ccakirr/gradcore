@@ -89,19 +89,35 @@ class Tensor():
         return self.__mul__(other)
 
     def backward(self):
+        if not self.requires_grad:
+            raise RuntimeError(
+                "Cannot call backward on a tensor without gradients."
+            )
+
         topo = []
         visited = set()
 
         def build_topo(tensor):
             if tensor in visited:
                 return
+
             for t in tensor._prev:
                 build_topo(t)
+
             topo.append(tensor)
             visited.add(tensor)
 
         build_topo(self)
-        topo[-1].grad = np.ones_like(topo[-1].data)
+
+        for tensor in topo:
+            if tensor._prev:
+                tensor.grad = None
+
+        if self.grad is None:
+            self.grad = np.ones_like(self.data)
+        else:
+            self.grad += np.ones_like(self.data)
+
         for t in reversed(topo):
             t._backward()
 
@@ -123,6 +139,9 @@ class Tensor():
         return result
 
     def mean(self) -> "Tensor":
+        if self.size == 0:
+            raise ValueError("Cannot calculate mean of an empty tensor.")
+
         result = Tensor(np.mean(self.data), self.requires_grad)
 
         if result.requires_grad:
@@ -216,6 +235,11 @@ class Tensor():
     def log(self) -> "Tensor":
         if np.any(self.data <= 0):
             raise ValueError("Logarithm requires positive inputs.")
+        if not np.all(np.isfinite(self.data)):
+            raise ValueError("Logarithm requires finite inputs.")
+        if np.any(self.data <= 0):
+            raise ValueError("Logarithm requires positive inputs.")
+
         result = Tensor(np.log(self.data), self.requires_grad)
 
         if result.requires_grad:

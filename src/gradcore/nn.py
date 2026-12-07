@@ -11,14 +11,25 @@ class Module(ABC):
 
     def parameters(self) -> list[Tensor]:
         params = []
+        visited_params = set()
+        visited_modules = set()
 
-        for value in vars(self).values():
-            if isinstance(value, Tensor):
-                if value.requires_grad:
-                    params.append(value)
+        def collect(module):
+            if id(module) in visited_modules:
+                return
 
-            elif isinstance(value, Module):
-                params.extend(value.parameters())
+            visited_modules.add(id(module))
+
+            for value in vars(module).values():
+                if isinstance(value, Tensor):
+                    if value.requires_grad and id(value) not in visited_params:
+                        params.append(value)
+                        visited_params.add(id(value))
+
+                elif isinstance(value, Module):
+                    collect(value)
+
+        collect(self)
 
         return params
 
@@ -28,6 +39,9 @@ class Module(ABC):
 
 class Linear(Module):
     def __init__(self, in_features, out_features):
+        if in_features <= 0 or out_features <= 0:
+            raise ValueError("Linear dimensions must be positive.")
+
         self.weights = Tensor(
             np.random.randn(in_features, out_features)
             * np.sqrt(2 / in_features),  # He Initialization
