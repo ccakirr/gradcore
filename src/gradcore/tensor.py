@@ -38,12 +38,12 @@ class Tensor():
                 if self.requires_grad:
                     if self.grad is None:
                         self.grad = np.zeros_like(self.data)
-                    self.grad += result.grad
+                    self.grad += _unbroadcast(result.grad, self.shape)
 
                 if other.requires_grad:
                     if other.grad is None:
                         other.grad = np.zeros_like(other.data)
-                    other.grad += result.grad
+                    other.grad += _unbroadcast(result.grad, other.shape)
 
             result._backward = backward
         else:
@@ -63,12 +63,18 @@ class Tensor():
                 if self.requires_grad:
                     if self.grad is None:
                         self.grad = np.zeros_like(self.data)
-                    self.grad += result.grad * other.data
+                    self.grad += _unbroadcast(
+                        result.grad * other.data,
+                        self.shape
+                    )
 
                 if other.requires_grad:
                     if other.grad is None:
                         other.grad = np.zeros_like(other.data)
-                    other.grad += result.grad * self.data
+                    other.grad += _unbroadcast(
+                        result.grad * self.data,
+                        other.shape
+                    )
 
             result._backward = backward
         else:
@@ -240,3 +246,16 @@ class Tensor():
             result._backward = backward
 
         return result
+
+    def zero_grad(self) -> None:
+        if self.grad is not None:
+            self.grad = np.zeros_like(self.data)
+
+
+def _unbroadcast(grad, target_shape):
+    while grad.ndim > len(target_shape):
+        grad = grad.sum(axis=0)
+    for axis, size in enumerate(target_shape):
+        if size == 1:
+            grad = grad.sum(axis=axis, keepdims=True)
+    return grad

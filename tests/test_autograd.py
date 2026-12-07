@@ -387,3 +387,150 @@ def test_relu_matrix_backward():
     )
 
     assert a.grad.shape == a.shape
+
+
+def test_add_broadcast_vector():
+    a = Tensor(
+        [[1, 2], [3, 4], [5, 6]],
+        requires_grad=True
+    )
+    b = Tensor([10, 20], requires_grad=True)
+
+    (a + b).sum().backward()
+
+    np.testing.assert_allclose(a.grad, np.ones((3, 2)))
+    np.testing.assert_allclose(b.grad, [3, 3])
+    assert b.grad.shape == b.shape
+
+
+def test_add_broadcast_scalar():
+    a = Tensor([1, 2, 3], requires_grad=True)
+    b = Tensor(5, requires_grad=True)
+
+    (a + b).sum().backward()
+
+    np.testing.assert_allclose(a.grad, [1, 1, 1])
+    np.testing.assert_allclose(b.grad, 3)
+    assert b.grad.shape == ()
+
+
+def test_add_broadcast_column():
+    a = Tensor(
+        [[1, 2], [3, 4], [5, 6]],
+        requires_grad=True
+    )
+    b = Tensor([[10], [20], [30]], requires_grad=True)
+
+    (a + b).sum().backward()
+
+    np.testing.assert_allclose(a.grad, np.ones((3, 2)))
+    np.testing.assert_allclose(b.grad, [[2], [2], [2]])
+    assert b.grad.shape == (3, 1)
+
+
+def test_add_broadcast_multiple_dimensions():
+    a = Tensor(np.ones((4, 3, 2)), requires_grad=True)
+    b = Tensor([1, 2], requires_grad=True)
+
+    (a + b).sum().backward()
+
+    np.testing.assert_allclose(a.grad, np.ones((4, 3, 2)))
+    np.testing.assert_allclose(b.grad, [12, 12])
+
+
+def test_add_broadcast_both_operands():
+    a = Tensor([[1], [2], [3]], requires_grad=True)
+    b = Tensor([[10, 20]], requires_grad=True)
+
+    (a + b).sum().backward()
+
+    np.testing.assert_allclose(a.grad, [[2], [2], [2]])
+    np.testing.assert_allclose(b.grad, [[3, 3]])
+
+
+def test_mul_broadcast_vector():
+    a = Tensor(
+        [[1, 2], [3, 4], [5, 6]],
+        requires_grad=True
+    )
+    b = Tensor([10, 20], requires_grad=True)
+
+    (a * b).sum().backward()
+
+    np.testing.assert_allclose(
+        a.grad, [[10, 20], [10, 20], [10, 20]]
+    )
+    np.testing.assert_allclose(b.grad, [9, 12])
+
+
+def test_mul_broadcast_scalar():
+    a = Tensor([1, 2, 3], requires_grad=True)
+    b = Tensor(5, requires_grad=True)
+
+    (a * b).sum().backward()
+
+    np.testing.assert_allclose(a.grad, [5, 5, 5])
+    np.testing.assert_allclose(b.grad, 6)
+
+
+def test_mul_broadcast_both_operands():
+    a = Tensor([[1], [2], [3]], requires_grad=True)
+    b = Tensor([[10, 20]], requires_grad=True)
+
+    (a * b).sum().backward()
+
+    np.testing.assert_allclose(a.grad, [[30], [30], [30]])
+    np.testing.assert_allclose(b.grad, [[6, 6]])
+
+
+def test_zero_grad():
+    a = Tensor([1, 2, 3], requires_grad=True)
+
+    (a * 5).sum().backward()
+    a.zero_grad()
+
+    np.testing.assert_array_equal(a.grad, [0, 0, 0])
+    assert a.grad.shape == a.shape
+
+
+def test_zero_grad_preserves_data():
+    a = Tensor([1, 2, 3], requires_grad=True)
+
+    (a * 5).sum().backward()
+    a.zero_grad()
+
+    np.testing.assert_array_equal(a.data, [1, 2, 3])
+
+
+def test_zero_grad_without_backward():
+    a = Tensor([1, 2, 3], requires_grad=True)
+
+    a.zero_grad()
+
+    assert a.grad is None
+
+
+def test_zero_grad_between_training_steps():
+    w = Tensor(2, requires_grad=True)
+
+    (w * 5).backward()
+    assert w.grad == 5
+
+    w.zero_grad()
+
+    (w * 3).backward()
+    assert w.grad == 3
+
+
+def test_zero_grad_matrix():
+    a = Tensor(
+        [[1, 2], [3, 4]],
+        requires_grad=True
+    )
+
+    (a * 5).sum().backward()
+    a.zero_grad()
+
+    np.testing.assert_array_equal(
+        a.grad, [[0, 0], [0, 0]]
+    )
