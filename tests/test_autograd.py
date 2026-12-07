@@ -534,3 +534,79 @@ def test_zero_grad_matrix():
     np.testing.assert_array_equal(
         a.grad, [[0, 0], [0, 0]]
     )
+
+
+def test_softmax_forward():
+    a = Tensor([2, 1, 0])
+
+    np.testing.assert_allclose(
+        a.softmax().data,
+        [0.66524096, 0.24472847, 0.09003057],
+        atol=1e-7
+    )
+
+
+def test_softmax_batch():
+    a = Tensor([[2, 4], [8, 3], [5, 5]])
+    result = a.softmax()
+
+    assert result.shape == a.shape
+    np.testing.assert_allclose(
+        result.data.sum(axis=-1), [1, 1, 1]
+    )
+
+
+def test_softmax_axis():
+    a = Tensor([[2, 4], [8, 3], [5, 5]])
+
+    np.testing.assert_allclose(
+        a.softmax(axis=0).data.sum(axis=0),
+        [1, 1]
+    )
+
+
+def test_softmax_numerical_stability():
+    a = Tensor([1000, 1001, 1002])
+    b = Tensor([-2, -1, 0])
+
+    np.testing.assert_allclose(
+        a.softmax().data, b.softmax().data
+    )
+
+
+def test_softmax_backward():
+    a = Tensor([2, 1, 0], requires_grad=True)
+    loss = (a.softmax() * Tensor([2, 3, 4])).sum()
+
+    loss.backward()
+
+    np.testing.assert_allclose(
+        a.grad,
+        [-0.28258745, 0.14077036, 0.14181709],
+        atol=1e-7
+    )
+
+
+def test_softmax_sum_backward():
+    a = Tensor([2, 1, 0], requires_grad=True)
+
+    a.softmax().sum().backward()
+
+    np.testing.assert_allclose(
+        a.grad, [0, 0, 0], atol=1e-10
+    )
+
+
+def test_softmax_invalid_inputs():
+    for data in [[], 5, [np.nan, 1], [np.inf, 1]]:
+        with pytest.raises(ValueError):
+            Tensor(data).softmax()
+
+
+def test_softmax_without_grad():
+    a = Tensor([1, 2, 3])
+    result = a.softmax()
+
+    assert not result.requires_grad
+    assert result._prev == ()
+    assert result.grad is None

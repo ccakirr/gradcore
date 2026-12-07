@@ -251,6 +251,41 @@ class Tensor():
         if self.grad is not None:
             self.grad = np.zeros_like(self.data)
 
+    def softmax(self, axis=-1) -> "Tensor":
+        if self.ndim == 0 or self.size == 0:
+            raise ValueError(
+                "Softmax requires a non-empty tensor with at "
+                "least one dimension."
+                )
+
+        if not np.all(np.isfinite(self.data)):
+            raise ValueError("Softmax requires finite values.")
+
+        max_values = np.max(self.data, axis=axis, keepdims=True)
+        shifted = self.data - max_values
+        exp_values = np.exp(shifted)
+        sum_values = np.sum(exp_values, axis=axis, keepdims=True)
+        result = Tensor(exp_values / sum_values, self.requires_grad)
+
+        if result.requires_grad:
+            result._prev = (self,)
+            result._op = "softmax"
+
+            def backward():
+                if self.grad is None:
+                    self.grad = np.zeros_like(self.data)
+
+                weighted_sum = np.sum(
+                    result.data * result.grad,
+                    axis=axis,
+                    keepdims=True
+                )
+                self.grad += result.data * (result.grad - weighted_sum)
+
+            result._backward = backward
+
+        return result
+
 
 def _unbroadcast(grad, target_shape):
     while grad.ndim > len(target_shape):
