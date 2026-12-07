@@ -102,7 +102,7 @@ class Tensor():
     def sum(self) -> "Tensor":
         result = Tensor(np.sum(self.data), self.requires_grad)
 
-        if self.requires_grad:
+        if result.requires_grad:
             result._prev = (self,)
             result._op = "sum"
 
@@ -119,7 +119,7 @@ class Tensor():
     def mean(self) -> "Tensor":
         result = Tensor(np.mean(self.data), self.requires_grad)
 
-        if self.requires_grad:
+        if result.requires_grad:
             result._prev = (self,)
             result._op = "mean"
 
@@ -130,6 +130,62 @@ class Tensor():
                     self.grad += (
                         (result.grad * np.ones_like(self.data)) / self.size
                     )
+
+            result._backward = backward
+
+        return result
+
+    def transpose(self) -> "Tensor":
+        result = Tensor(np.transpose(self.data), self.requires_grad)
+
+        if result.requires_grad:
+            result._prev = (self,)
+            result._op = "transpose"
+
+            def backward():
+                if self.grad is None:
+                    self.grad = np.zeros_like(self.data)
+                self.grad += np.transpose(result.grad)
+
+            result._backward = backward
+
+        return result
+
+    def __matmul__(self, other) -> "Tensor":
+        if not isinstance(other, Tensor):
+            other = Tensor(other)
+
+        if self.ndim != 2 or other.ndim != 2:
+            raise ValueError(
+                "Matrix multiplication requires two 2D tensors."
+            )
+
+        if self.shape[1] != other.shape[0]:
+            raise ValueError(
+                f"Incompatible shapes: {self.shape} and {other.shape}"
+            )
+
+        result = Tensor(
+            np.matmul(self.data, other.data),
+            self.requires_grad or other.requires_grad
+        )
+
+        if result.requires_grad:
+            result._prev = (self, other)
+            result._op = "matmul"
+
+            def backward():
+                if self.requires_grad:
+                    if self.grad is None:
+                        self.grad = np.zeros_like(self.data)
+
+                    self.grad += result.grad @ other.data.T
+
+                if other.requires_grad:
+                    if other.grad is None:
+                        other.grad = np.zeros_like(other.data)
+
+                    other.grad += self.data.T @ result.grad
 
             result._backward = backward
 

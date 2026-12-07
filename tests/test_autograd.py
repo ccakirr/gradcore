@@ -153,3 +153,125 @@ def test_reduction_without_grad(method):
     assert b.requires_grad is False
     assert b._prev == ()
     assert b.grad is None
+
+
+def test_transpose_backward():
+    a = Tensor(
+        [[1, 2, 3], [4, 5, 6]], requires_grad=True
+    )
+
+    b = a.transpose().sum()
+    b.backward()
+
+    np.testing.assert_allclose(
+        a.grad, np.ones_like(a.data)
+    )
+
+
+def test_transpose_chain_rule():
+    a = Tensor(
+        [[1, 2, 3], [4, 5, 6]], requires_grad=True
+    )
+    weights = Tensor([[10, 40], [20, 50], [30, 60]])
+
+    b = (a.transpose() * weights).sum()
+    b.backward()
+
+    np.testing.assert_allclose(
+        a.grad, [[10, 20, 30], [40, 50, 60]]
+    )
+
+
+def test_matmul_backward():
+    a = Tensor([[1, 2]], requires_grad=True)
+    b = Tensor([[3, 4], [5, 6]], requires_grad=True)
+
+    loss = (a @ b).sum()
+    loss.backward()
+
+    np.testing.assert_allclose(a.grad, [[7, 11]])
+    np.testing.assert_allclose(
+        b.grad, [[1, 1], [2, 2]]
+    )
+
+
+def test_matmul_backward_rectangular():
+    a = Tensor(
+        [[1, 2, 3], [4, 5, 6]],
+        requires_grad=True
+    )
+    b = Tensor(
+        [[7, 8], [9, 10], [11, 12]],
+        requires_grad=True
+    )
+
+    loss = (a @ b).sum()
+    loss.backward()
+
+    np.testing.assert_allclose(
+        a.grad, [[15, 19, 23], [15, 19, 23]]
+    )
+    np.testing.assert_allclose(
+        b.grad, [[5, 5], [7, 7], [9, 9]]
+    )
+
+    assert a.grad.shape == a.shape
+    assert b.grad.shape == b.shape
+
+
+def test_matmul_chain_rule():
+    a = Tensor([[1, 2]], requires_grad=True)
+    b = Tensor(
+        [[3, 4], [5, 6]],
+        requires_grad=True
+    )
+    weights = Tensor([[2, 3]])
+
+    loss = ((a @ b) * weights).sum()
+    loss.backward()
+
+    np.testing.assert_allclose(a.grad, [[18, 28]])
+    np.testing.assert_allclose(
+        b.grad, [[2, 3], [4, 6]]
+    )
+
+
+def test_matmul_backward_left_only():
+    a = Tensor([[1, 2]], requires_grad=True)
+    b = Tensor([[3, 4], [5, 6]])
+
+    loss = (a @ b).sum()
+    loss.backward()
+
+    np.testing.assert_allclose(a.grad, [[7, 11]])
+    assert b.grad is None
+
+
+def test_matmul_backward_right_only():
+    a = Tensor([[1, 2]])
+    b = Tensor(
+        [[3, 4], [5, 6]],
+        requires_grad=True
+    )
+
+    loss = (a @ b).sum()
+    loss.backward()
+
+    assert a.grad is None
+    np.testing.assert_allclose(
+        b.grad, [[1, 1], [2, 2]]
+    )
+
+
+def test_matmul_shared_tensor():
+    a = Tensor(
+        [[1, 2], [3, 4]],
+        requires_grad=True
+    )
+
+    loss = (a @ a).sum()
+    loss.backward()
+
+    np.testing.assert_allclose(
+        a.grad, [[7, 11], [9, 13]]
+    )
