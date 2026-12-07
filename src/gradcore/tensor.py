@@ -190,3 +190,53 @@ class Tensor():
             result._backward = backward
 
         return result
+
+    def exp(self) -> "Tensor":
+        result = Tensor(np.exp(self.data), self.requires_grad)
+
+        if result.requires_grad:
+            result._prev = (self,)
+            result._op = "exp"
+
+            def backward():
+                if self.grad is None:
+                    self.grad = np.zeros_like(self.data)
+                self.grad += result.grad * result.data
+
+            result._backward = backward
+
+        return result
+
+    def log(self) -> "Tensor":
+        if np.any(self.data <= 0):
+            raise ValueError("Logarithm requires positive inputs.")
+        result = Tensor(np.log(self.data), self.requires_grad)
+
+        if result.requires_grad:
+            result._prev = (self,)
+            result._op = "log"
+
+            def backward():
+                if self.grad is None:
+                    self.grad = np.zeros_like(self.data)
+                self.grad += result.grad / self.data
+
+            result._backward = backward
+
+        return result
+
+    def relu(self) -> "Tensor":
+        result = Tensor(np.maximum(0, self.data), self.requires_grad)
+
+        if result.requires_grad:
+            result._prev = (self,)
+            result._op = "relu"
+
+            def backward():
+                if self.grad is None:
+                    self.grad = np.zeros_like(self.data)
+                self.grad += result.grad * (self.data > 0)
+
+            result._backward = backward
+
+        return result

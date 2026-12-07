@@ -224,3 +224,94 @@ def test_matmul_invalid_dimensions(a_shape, b_shape):
 
     with pytest.raises(ValueError, match="2D tensors"):
         a @ b
+
+
+def test_exp_forward():
+    a = Tensor([-1, 0, 1, 2])
+    b = a.exp()
+
+    np.testing.assert_allclose(b.data, np.exp(a.data))
+    assert b.shape == a.shape
+
+
+def test_exp_graph():
+    a = Tensor([1, 2], requires_grad=True)
+    b = a.exp()
+
+    assert b.requires_grad is True
+    assert b._prev == (a,)
+    assert b._op == "exp"
+
+
+def test_exp_without_grad():
+    a = Tensor([1, 2])
+    b = a.exp()
+
+    assert b.requires_grad is False
+    assert b._prev == ()
+    assert b.grad is None
+
+
+def test_log_forward():
+    a = Tensor([0.5, 1, 2, 4])
+    b = a.log()
+
+    np.testing.assert_allclose(b.data, np.log(a.data))
+    assert b.shape == a.shape
+
+
+def test_log_graph():
+    a = Tensor([1, 2], requires_grad=True)
+    b = a.log()
+
+    assert b.requires_grad is True
+    assert b._prev == (a,)
+    assert b._op == "log"
+
+
+def test_log_without_grad():
+    a = Tensor([1, 2])
+    b = a.log()
+
+    assert b.requires_grad is False
+    assert b._prev == ()
+    assert b.grad is None
+
+
+@pytest.mark.parametrize("data", [
+    0,
+    -1,
+    [1, 0, 2],
+    [1, -2, 3],
+])
+def test_log_invalid_input(data):
+    a = Tensor(data)
+
+    with pytest.raises(ValueError, match="positive inputs"):
+        a.log()
+
+
+def test_relu_forward():
+    a = Tensor([-3, -1, 0, 2, 4])
+    b = a.relu()
+
+    np.testing.assert_array_equal(b.data, [0, 0, 0, 2, 4])
+    assert b.shape == a.shape
+
+
+def test_relu_graph():
+    a = Tensor([-1, 2], requires_grad=True)
+    b = a.relu()
+
+    assert b.requires_grad is True
+    assert b._prev == (a,)
+    assert b._op == "relu"
+
+
+def test_relu_without_grad():
+    a = Tensor([-1, 2])
+    b = a.relu()
+
+    assert b.requires_grad is False
+    assert b._prev == ()
+    assert b.grad is None

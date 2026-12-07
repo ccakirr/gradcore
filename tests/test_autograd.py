@@ -275,3 +275,115 @@ def test_matmul_shared_tensor():
     np.testing.assert_allclose(
         a.grad, [[7, 11], [9, 13]]
     )
+
+
+def test_exp_backward():
+    a = Tensor([-1, 0, 1, 2], requires_grad=True)
+
+    loss = a.exp().sum()
+    loss.backward()
+
+    np.testing.assert_allclose(a.grad, np.exp(a.data))
+
+
+def test_exp_chain_rule():
+    a = Tensor([0, 1, 2], requires_grad=True)
+
+    loss = (a.exp() * 3).sum()
+    loss.backward()
+
+    np.testing.assert_allclose(a.grad, 3 * np.exp(a.data))
+
+
+def test_exp_shared_tensor():
+    a = Tensor([0, 1, 2], requires_grad=True)
+
+    b = a.exp()
+    loss = (b + b).sum()
+    loss.backward()
+
+    np.testing.assert_allclose(a.grad, 2 * np.exp(a.data))
+
+
+def test_log_backward():
+    a = Tensor([0.5, 1, 2, 4], requires_grad=True)
+
+    loss = a.log().sum()
+    loss.backward()
+
+    np.testing.assert_allclose(a.grad, [2, 1, 0.5, 0.25])
+
+
+def test_log_chain_rule():
+    a = Tensor([1, 2, 4], requires_grad=True)
+
+    loss = (a.log() * 8).sum()
+    loss.backward()
+
+    np.testing.assert_allclose(a.grad, [8, 4, 2])
+
+
+def test_log_shared_tensor():
+    a = Tensor([1, 2, 4], requires_grad=True)
+
+    b = a.log()
+    loss = (b + b).sum()
+    loss.backward()
+
+    np.testing.assert_allclose(a.grad, [2, 1, 0.5])
+
+
+def test_exp_log_inverse():
+    a = Tensor([-2, -1, 0, 1, 2], requires_grad=True)
+
+    b = a.exp().log()
+    loss = b.sum()
+    loss.backward()
+
+    np.testing.assert_allclose(b.data, a.data, atol=1e-12)
+    np.testing.assert_allclose(a.grad, np.ones_like(a.data))
+
+
+def test_relu_backward():
+    a = Tensor([-3, -1, 0, 2, 4], requires_grad=True)
+
+    loss = a.relu().sum()
+    loss.backward()
+
+    np.testing.assert_allclose(a.grad, [0, 0, 0, 1, 1])
+
+
+def test_relu_chain_rule():
+    a = Tensor([-3, -1, 2, 4], requires_grad=True)
+    weights = Tensor([5, 7, 3, 8])
+
+    loss = (a.relu() * weights).sum()
+    loss.backward()
+
+    np.testing.assert_allclose(a.grad, [0, 0, 3, 8])
+
+
+def test_relu_shared_tensor():
+    a = Tensor([-2, 0, 3], requires_grad=True)
+
+    b = a.relu()
+    loss = (b + b).sum()
+    loss.backward()
+
+    np.testing.assert_allclose(a.grad, [0, 0, 2])
+
+
+def test_relu_matrix_backward():
+    a = Tensor(
+        [[-1, 2], [3, -4]],
+        requires_grad=True
+    )
+
+    loss = a.relu().sum()
+    loss.backward()
+
+    np.testing.assert_allclose(
+        a.grad, [[0, 1], [1, 0]]
+    )
+
+    assert a.grad.shape == a.shape
