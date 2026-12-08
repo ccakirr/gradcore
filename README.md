@@ -3,11 +3,9 @@
 Differentiable tensor mathematics and neural network training for Python.
 
 [![PyPI](https://img.shields.io/pypi/v/gradcore)](https://pypi.org/project/gradcore/)
-![Python](https://img.shields.io/pypi/pyversions/gradcore)
 ![Backend](https://img.shields.io/badge/Backend-NumPy-013243)
 ![Tests](https://img.shields.io/badge/Tests-181%20Passed-brightgreen)
 ![Core Coverage](https://img.shields.io/badge/Core%20Coverage-99%25-brightgreen)
-![Downloads](https://img.shields.io/pypi/dm/gradcore)
 
 Build, differentiate, and train neural networks using a custom automatic differentiation engine.
 
