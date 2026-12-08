@@ -1,49 +1,79 @@
 # GradCore
 
-**A lightweight deep learning framework built from scratch with NumPy.**
+Differentiable tensor mathematics and neural network training for Python.
 
-GradCore is a lightweight deep learning framework featuring a custom reverse-mode automatic differentiation engine, differentiable tensor operations, neural network abstractions, loss functions, and optimization algorithms.
+[![PyPI](https://img.shields.io/pypi/v/gradcore)](https://pypi.org/project/gradcore/)
+![Python](https://img.shields.io/pypi/pyversions/gradcore)
+![Backend](https://img.shields.io/badge/Backend-NumPy-013243)
+![Tests](https://img.shields.io/badge/Tests-181%20Passed-brightgreen)
+![Core Coverage](https://img.shields.io/badge/Core%20Coverage-99%25-brightgreen)
+![Downloads](https://img.shields.io/pypi/dm/gradcore)
 
-Built entirely from scratch using Python and NumPy, GradCore explores the mathematical and engineering foundations behind modern deep learning frameworks.
+Build, differentiate, and train neural networks using a custom automatic differentiation engine.
 
-No PyTorch. No TensorFlow. No external autograd engine.
+Python and NumPy. Dynamic computation graphs. No external autograd engine.
+
+## Overview
+
+GradCore is a lightweight deep learning library built around a custom reverse-mode automatic differentiation engine.
+
+It provides differentiable tensor operations, dynamic computation graphs, broadcasting-aware gradient propagation, neural network abstractions, numerically stable loss functions, and optimization mechanisms.
+
+GradCore is designed for developers and researchers exploring the mathematical and engineering foundations of deep learning systems without relying on existing automatic differentiation frameworks.
 
 ## Features
 
-- Dynamic computation graph construction
-- Reverse-mode automatic differentiation
-- Gradient accumulation and explicit gradient reset
-- Broadcasting-aware gradient propagation
-- Topological backward traversal
-- Numerically stable Softmax and Cross Entropy
-- Stochastic Gradient Descent (SGD)
-- Extensible neural network module abstraction
-- Recursive parameter discovery and deduplication
-- Linear layers and multi-layer perceptrons
-- Mini-batch training powered by Trickle
-- Command-line training interface
-- Benchmark reporting and loss visualization
-- Finite difference gradient validation
+- **Automatic Differentiation** — Compute gradients through dynamic computation graphs.
+- **Tensor Mathematics** — Perform differentiable mathematical operations using NumPy.
+- **Broadcasting** — Automatically reduce gradients to their original operand shapes.
+- **Gradient Accumulation** — Accumulate gradients across shared computational paths.
+- **Numerical Stability** — Stable Softmax and Cross Entropy implementations.
+- **Neural Networks** — Build models using composable modules and linear layers.
+- **Parameter Discovery** — Recursively discover and deduplicate trainable parameters.
+- **Optimization** — Train models using Stochastic Gradient Descent.
+- **Mini-Batch Training** — Integrate batch transformations through Trickle.
+- **CLI** — Configure and train neural networks directly from the terminal.
+- **Benchmarking** — Generate performance metrics, raw training data, and loss curves.
+- **Gradient Validation** — Verify analytical gradients using finite differences.
 
 ## Installation
 
-Install GradCore from the repository:
+Install from PyPI:
 
 ```bash
-pip install -e .
+pip install gradcore
 ```
 
-To enable training examples, benchmarking, and visualization:
+For training and visualization:
 
 ```bash
-pip install -e ".[training]"
+pip install "gradcore[training]"
 ```
 
-For development and testing:
+Install from source:
 
 ```bash
-pip install -e ".[dev]"
+git clone https://github.com/ccakirr/gradcore.git
+cd gradcore
+pip install .
 ```
+
+For development:
+
+```bash
+pip install -e ".[dev,training]"
+```
+
+To reproduce the development environment using the recorded dependency versions:
+
+```bash
+pip install -r requirements.lock
+pip install -e . --no-deps
+```
+
+The dependency lock reflects the original development environment. Compatibility across different Python versions and operating systems may vary.
+
+The distribution name and Python import name are both `gradcore`. The training command is `gradcore-train`.
 
 ## Quick Start
 
@@ -54,14 +84,51 @@ from gradcore import Tensor
 
 x = Tensor(3.0, requires_grad=True)
 
-y = x * x + 2 * x
+y = x * x + x + x
 y.backward()
 
-print(y.data)  # 15.0
-print(x.grad)  # 8.0
+print(y.data)
+print(x.grad)
 ```
 
-GradCore dynamically constructs the computation graph during the forward pass and propagates gradients through it during the backward pass.
+Output:
+
+```text
+15.0
+8.0
+```
+
+GradCore constructs the computation graph during the forward pass and propagates gradients through it during the backward pass.
+
+### Tensor Broadcasting
+
+```python
+from gradcore import Tensor
+
+a = Tensor([
+    [1, 2],
+    [3, 4]
+], requires_grad=True)
+
+b = Tensor([10, 20], requires_grad=True)
+
+result = (a + b).sum()
+result.backward()
+
+print(a.grad)
+print(b.grad)
+```
+
+Output:
+
+```text
+[[1. 1.]
+ [1. 1.]]
+
+[2. 2.]
+```
+
+Broadcasted gradients are automatically reduced to the original operand shapes.
 
 ### Training a Neural Network
 
@@ -96,14 +163,17 @@ for epoch in range(10000):
 predictions = np.argmax(model(X).data, axis=1)
 
 print(predictions)
-# [0 1 1 0]
 ```
 
-The entire training process uses GradCore's own automatic differentiation and optimization mechanisms.
+Output:
 
-### Defining Custom Models
+```text
+[0 1 1 0]
+```
 
-GradCore provides a `Module` abstraction inspired by modern deep learning frameworks.
+The model learns the nonlinear XOR relationship entirely through GradCore's differentiation and optimization mechanisms.
+
+### Custom Neural Networks
 
 ```python
 from gradcore import Module, Linear, Tensor
@@ -126,50 +196,197 @@ model = NeuralNetwork()
 parameters = model.parameters()
 ```
 
-Trainable parameters are discovered recursively without manual registration. Shared parameters are deduplicated to prevent duplicate optimizer updates.
+Trainable parameters are discovered recursively through nested modules.
 
-## Supported Operations
-
-| Operation             | Forward | Backward |
-| --------------------- | ------- | -------- |
-| Addition              | ✓       | ✓        |
-| Multiplication        | ✓       | ✓        |
-| Matrix multiplication | ✓       | ✓        |
-| Sum                   | ✓       | ✓        |
-| Mean                  | ✓       | ✓        |
-| Transpose             | ✓       | ✓        |
-| Exponential           | ✓       | ✓        |
-| Logarithm             | ✓       | ✓        |
-| ReLU                  | ✓       | ✓        |
-| Softmax               | ✓       | ✓        |
-| Cross Entropy         | ✓       | ✓        |
-| Broadcasting          | ✓       | ✓        |
-
-All listed differentiable operations have been validated using finite difference gradient checks.
+Shared parameters are deduplicated to prevent duplicate optimizer updates.
 
 ## Architecture
 
-```text
-                        GradCore
-                            |
-                    Neural Network API
-                   Module / Linear / MLP
-                            |
-                  Loss Functions / SGD
-                            |
-                     Autograd Engine
-               Graph / Backward / Gradients
-                            |
-                      Tensor Operations
-                            |
-                          NumPy
+```mermaid
+flowchart TD
+    A[Training API / CLI] --> B[Trickle Batch Pipeline]
+    B --> C[Neural Network]
+    C --> D[Forward Pass]
+    D --> E[Loss Function]
+    E --> F[Backward Pass]
+    F --> G[Parameter Gradients]
+    G --> H[SGD Optimizer]
+    H --> C
+
+    D --> I[Tensor Operations]
+    F --> J[Automatic Differentiation Engine]
+    J --> K[Computation Graph]
+    K --> I
+    I --> L[NumPy]
 ```
 
-GradCore separates mathematical operations, automatic differentiation, neural network abstractions, optimization, and training utilities into independent components.
+GradCore separates tensor mathematics, gradient computation, neural network abstractions, optimization, and training orchestration.
 
-## Training CLI
+NumPy provides numerical array operations. Gradient computation and propagation are implemented independently within GradCore.
 
-Train a multiclass neural network directly from the terminal:
+## Tensor API
+
+### Supported Operations
+
+| Operation | Description | Differentiable |
+|---|---|---|
+| Addition | Element-wise addition | Yes |
+| Multiplication | Element-wise multiplication | Yes |
+| Matrix Multiplication | Two-dimensional matrix products | Yes |
+| Sum | Sum of tensor elements | Yes |
+| Mean | Mean of tensor elements | Yes |
+| Transpose | Transpose tensor dimensions | Yes |
+| Exp | Element-wise exponential | Yes |
+| Log | Element-wise natural logarithm | Yes |
+| ReLU | Rectified linear activation | Yes |
+| Softmax | Normalized exponential probabilities | Yes |
+
+### Tensor Properties
+
+| Property | Description |
+|---|---|
+| `data` | Underlying NumPy array |
+| `grad` | Accumulated gradient |
+| `shape` | Tensor dimensions |
+| `dtype` | Numerical data type |
+| `size` | Number of elements |
+| `requires_grad` | Whether gradient computation is enabled |
+
+### Gradient Management
+
+| Method | Description |
+|---|---|
+| `backward()` | Propagates gradients through the computation graph |
+| `zero_grad()` | Resets accumulated gradients |
+
+For non-scalar outputs, calling `backward()` implicitly initializes the output gradient with ones.
+
+Gradients accumulate across repeated backward executions at leaf tensors unless explicitly reset.
+
+## Neural Network API
+
+| Component | Description |
+|---|---|
+| `Module` | Base abstraction for neural network modules |
+| `Linear` | Fully connected affine transformation |
+| `MLP` | Two-layer multilayer perceptron with ReLU activation |
+| `SGD` | Stochastic Gradient Descent optimizer |
+| `cross_entropy` | Numerically stable classification loss |
+
+### Linear Layers
+
+```python
+from gradcore import Tensor, Linear
+
+layer = Linear(3, 2)
+
+x = Tensor([
+    [1.0, 2.0, 3.0]
+])
+
+output = layer(x)
+
+print(output.shape)
+```
+
+Output:
+
+```text
+(1, 2)
+```
+
+Linear layers initialize trainable weights using He initialization and biases with zeros.
+
+### Optimization
+
+GradCore exposes an explicit optimization cycle:
+
+```python
+optimizer.zero_grad()
+
+logits = model(X)
+loss = cross_entropy(logits, y)
+
+loss.backward()
+optimizer.step()
+```
+
+Gradient computation and parameter updates remain separate operations.
+
+### Softmax
+
+```python
+from gradcore import Tensor
+
+logits = Tensor([
+    [2.0, 1.0, 0.1]
+])
+
+probabilities = logits.softmax()
+
+print(probabilities.data)
+```
+
+Softmax supports axis selection and uses maximum subtraction to improve numerical stability.
+
+### Cross Entropy
+
+Cross Entropy accepts raw logits and integer class labels.
+
+```python
+import numpy as np
+
+from gradcore import Tensor, cross_entropy
+
+logits = Tensor([
+    [2.0, 1.0, 0.1],
+    [0.1, 1.0, 2.0]
+], requires_grad=True)
+
+targets = np.array([0, 2])
+
+loss = cross_entropy(logits, targets)
+loss.backward()
+
+print(loss.data)
+print(logits.grad)
+```
+
+The loss uses mean reduction across samples and a numerically stable LogSumExp formulation.
+
+Cross Entropy validates input dimensions, target indices, and non-finite logits.
+
+## Trickle Integration
+
+GradCore integrates [Trickle](https://github.com/ccakirr/trickle) for mini-batch processing.
+
+```python
+from trickle.pipeline import Pipeline
+from trickle.transforms import Batch
+
+pipeline = Pipeline([
+    Batch(batch_size=32)
+])
+
+for batch in pipeline.transform(range(100)):
+    print(batch)
+```
+
+The training pipeline uses shuffled sample indices and Trickle transformations to construct mini-batches, including incomplete final batches.
+
+Trickle is an optional training dependency and is not required by the automatic differentiation engine.
+
+## CLI
+
+GradCore provides a command-line interface for training a multiclass neural network.
+
+Install the training dependencies:
+
+```bash
+pip install "gradcore[training]"
+```
+
+Run with the default configuration:
 
 ```bash
 gradcore-train
@@ -186,21 +403,92 @@ gradcore-train \
     --seed 42
 ```
 
-Available arguments:
+### Arguments
 
-| Argument        | Default | Description               |
-| --------------- | ------: | ------------------------- |
-| `--epochs`      |     100 | Number of training epochs |
-| `--lr`          |    0.01 | Learning rate             |
-| `--batch-size`  |      32 | Mini-batch size           |
-| `--hidden-size` |      16 | Hidden layer dimension    |
-| `--seed`        |      42 | Random seed               |
+| Argument | Description | Default |
+|---|---|---:|
+| `--epochs` | Number of training epochs | 100 |
+| `--lr` | Learning rate | 0.01 |
+| `--batch-size` | Samples per mini-batch | 32 |
+| `--hidden-size` | Hidden layer dimension | 16 |
+| `--seed` | Random seed | 42 |
+| `--help` | Display usage information | — |
 
-View available options:
+Example output:
 
-```bash
-gradcore-train --help
+```text
+Epoch   1/100 | Loss: 3.042877
+Epoch  10/100 | Loss: 0.092148
+Epoch  20/100 | Loss: 0.048951
+Epoch  30/100 | Loss: 0.035541
+Epoch  40/100 | Loss: 0.028761
+Epoch  50/100 | Loss: 0.024509
+Epoch  60/100 | Loss: 0.021593
+Epoch  70/100 | Loss: 0.019432
+Epoch  80/100 | Loss: 0.017795
+Epoch  90/100 | Loss: 0.016510
+Epoch 100/100 | Loss: 0.015419
+
+--- Training Results ---
+Train accuracy: 99.72%
+Test accuracy: 98.33%
+Majority baseline: 33.33%
+Initial epoch loss: 3.042877
+Final epoch loss: 0.015419
+
+--- Benchmark Results ---
+Training time: 0.0639 seconds
+Time per epoch: 0.000639 seconds
+Samples processed: 36000
+Samples per second: 563447.52
+Parameter count: 99
+Optimizer steps: 1200
 ```
+
+Training results are saved automatically to the `benchmarks/` directory within the current working directory.
+
+## Mathematical Foundations
+
+### Reverse-Mode Automatic Differentiation
+
+GradCore represents differentiable operations as a directed acyclic computation graph.
+
+Each operation stores its parent tensors and a local backward function. During backward execution, graph nodes are visited in reverse topological order.
+
+Gradients are propagated according to the chain rule and accumulated when multiple computational paths contribute to the same tensor.
+
+### Broadcasting
+
+When operands have different but compatible shapes, NumPy broadcasts their values during forward execution.
+
+During backward execution, GradCore reduces the resulting gradients across broadcasted dimensions to recover each operand's original shape.
+
+### Numerical Stability
+
+Softmax subtracts the maximum logit before exponentiation to avoid exponential overflow for finite logits.
+
+Cross Entropy operates directly on logits using a stable LogSumExp formulation rather than computing the logarithm of potentially underflowed probabilities.
+
+These mechanisms improve stability without changing the underlying mathematical objective.
+
+### Gradient Validation
+
+Analytical gradients are independently verified using central finite differences:
+
+```text
+f'(x) ≈ (f(x + ε) - f(x - ε)) / (2ε)
+```
+
+| Configuration | Value |
+|---|---:|
+| Numerical precision | float64 |
+| Epsilon | 1e-5 |
+| Relative tolerance | 1e-4 |
+| Absolute tolerance | 1e-6 |
+
+Gradient validation covers differentiable tensor operations, broadcasting, shared computational paths, Softmax, and Cross Entropy.
+
+Non-differentiable points, including ReLU at zero, are evaluated separately.
 
 ## Experimental Results
 
@@ -208,66 +496,126 @@ gradcore-train --help
 
 A two-layer neural network trained entirely using GradCore.
 
-| Metric                         |    Result |
-| ------------------------------ | --------: |
-| Architecture                   | 2 → 8 → 2 |
-| Trainable parameters           |        42 |
-| Epochs                         |    10,000 |
-| Learning rate                  |      0.03 |
-| Accuracy                       |      100% |
-| Mean correct-class probability |    99.84% |
+| Metric | Result |
+|---|---:|
+| Architecture | 2 → 8 → 2 |
+| Trainable parameters | 42 |
+| Epochs | 10,000 |
+| Learning rate | 0.03 |
+| Random seed | 42 |
+| Training accuracy | 100% |
+| Mean correct-class probability | 99.84% |
 
 Final predictions:
 
-| Input  | Target | Prediction | Confidence |
-| ------ | -----: | ---------: | ---------: |
-| [0, 0] |      0 |          0 |     99.76% |
-| [0, 1] |      1 |          1 |     99.84% |
-| [1, 0] |      1 |          1 |     99.89% |
-| [1, 1] |      0 |          0 |     99.88% |
+| Input | Target | Prediction | Confidence |
+|---|---:|---:|---:|
+| [0, 0] | 0 | 0 | 99.76% |
+| [0, 1] | 1 | 1 | 99.84% |
+| [1, 0] | 1 | 1 | 99.89% |
+| [1, 1] | 0 | 0 | 99.88% |
+
+The XOR experiment demonstrates that GradCore can train a nonlinear neural network through its own gradient engine.
 
 ### Multiclass Classification
 
-A synthetic three-class classification experiment using a fixed random seed, independent training and test samples, and Trickle-powered mini-batch processing.
+A synthetic three-class classification experiment using a fixed random seed, separate training and test samples, and Trickle-powered mini-batch processing.
 
-| Metric               |     Result |
-| -------------------- | ---------: |
-| Architecture         | 2 → 16 → 3 |
-| Trainable parameters |         99 |
-| Training samples     |        360 |
-| Test samples         |        120 |
-| Epochs               |        100 |
-| Batch size           |         32 |
-| Learning rate        |       0.01 |
-| Random seed          |         42 |
-| Training accuracy    |     99.72% |
-| Test accuracy        |     98.33% |
-| Majority baseline    |     33.33% |
-| Initial epoch loss   |   3.042877 |
-| Final epoch loss     |   0.015419 |
-| Loss reduction       |     99.49% |
+| Metric | Result |
+|---|---:|
+| Architecture | 2 → 16 → 3 |
+| Trainable parameters | 99 |
+| Classes | 3 |
+| Training samples | 360 |
+| Held-out test samples | 120 |
+| Epochs | 100 |
+| Batch size | 32 |
+| Learning rate | 0.01 |
+| Random seed | 42 |
+| Training accuracy | 99.72% |
+| Test accuracy | 98.33% |
+| Majority baseline | 33.33% |
+| Initial epoch loss | 3.042877 |
+| Final epoch loss | 0.015419 |
+| Loss reduction | 99.49% |
 
-GradCore exceeded the majority-class baseline by 65 percentage points on held-out synthetic data.
+### Learning Characteristics
+
+The multiclass experiment resulted in:
+
+- 99.49% reduction in recorded epoch loss.
+- 65 percentage points improvement over the majority-class baseline.
+- 359 correct predictions across 360 training samples.
+- 118 correct predictions across 120 held-out test samples.
+- Consistent training results under repeated execution with the same seed and configuration in the development environment.
+
+These results demonstrate successful learning and generalization on a controlled synthetic classification task.
+
+They are not intended to represent performance on complex real-world datasets.
 
 ### Training Loss
 
+![Multiclass Training Loss](benchmarks/loss_curve.png)
 
+## Performance
 
-## Performance Benchmark
+Benchmarks were executed on Apple Silicon (ARM64).
 
-Recorded during the multiclass classification experiment on a macOS ARM64 environment.
+| Metric | Result |
+|---|---:|
+| Total training time | 63.9 ms |
+| Average epoch time | 0.639 ms |
+| Processed samples | 36,000 |
+| Throughput | 563,448 samples/sec |
+| Optimizer steps | 1,200 |
+| Trainable parameters | 99 |
 
-| Metric              |              Result |
-| ------------------- | ------------------: |
-| Total training time |             63.5 ms |
-| Average epoch time  |            0.635 ms |
-| Processed samples   |              36,000 |
-| Throughput          | 566,524 samples/sec |
-| Optimizer steps     |               1,200 |
+### Benchmark Methodology
 
-These measurements represent a single run on a small synthetic dataset. They are not intended as a performance comparison against production deep learning frameworks.
+- Deterministic synthetic Gaussian classification dataset.
+- Three balanced classes.
+- Separate training and held-out test samples.
+- Fixed random seed of 42.
+- Two-layer MLP with 16 hidden units.
+- Batch size of 32.
+- SGD with a learning rate of 0.01.
+- Sample-weighted epoch loss aggregation.
+- High-resolution timing using `time.perf_counter()`.
+- Explicit processed sample and optimizer step counters.
 
-Training generates the following benchmark artifacts:
+The benchmark measures the complete training loop, including batch processing, forward execution, loss computation, backward execution, parameter updates, and progress logging.
+
+Dataset generation, model initialization, evaluation, result serialization, and visualization are excluded from the recorded training time.
+
+The recorded epoch loss represents the sample-weighted average of mini-batch losses during each epoch.
+
+These measurements represent a single benchmark execution and may vary depending on hardware, Python version, NumPy configuration, and system load.
+
+They are not intended as a performance comparison against production deep learning frameworks.
+
+### Reproduce
+
+```bash
+pip install "gradcore[training]"
+```
+
+```bash
+gradcore-train \
+    --epochs 100 \
+    --lr 0.01 \
+    --batch-size 32 \
+    --hidden-size 16 \
+    --seed 42
+```
+
+Alternatively, run the examples directly from the repository:
+
+```bash
+python src/examples/train_xor.py
+python src/examples/train_multiclass.py
+```
+
+### Benchmark Artifacts
 
 ```text
 benchmarks/
@@ -276,52 +624,61 @@ benchmarks/
 └── loss_curve.png
 ```
 
-## Mathematical Foundations
+| Artifact | Description |
+|---|---|
+| [results.json](benchmarks/results.json) | Training configuration, evaluation metrics, and performance measurements |
+| [loss_history.csv](benchmarks/loss_history.csv) | Raw epoch-level loss history |
+| [loss_curve.png](benchmarks/loss_curve.png) | Training loss visualization |
 
-### Reverse-Mode Automatic Differentiation
-
-GradCore records differentiable operations in a dynamic computation graph and traverses the graph in reverse topological order.
-
-Gradients from multiple computational paths are accumulated according to the chain rule.
-
-### Broadcasting
-
-Broadcasted gradients are reduced to the original operand shapes before accumulation, preserving the relationship between input parameters and output gradients.
-
-### Numerical Stability
-
-Softmax subtracts the maximum logit before exponentiation to prevent exponential overflow.
-
-Cross Entropy operates directly on logits using a stable LogSumExp formulation, avoiding the numerical instability associated with taking the logarithm of underflowed probabilities.
-
-### Gradient Validation
-
-Analytical gradients are independently validated using central finite differences:
-
-```text
-f'(x) ≈ (f(x + ε) - f(x - ε)) / (2ε)
-```
-
-Validation configuration:
-
-| Parameter           |   Value |
-| ------------------- | ------: |
-| Numerical precision | float64 |
-| Epsilon             |    1e-5 |
-| Relative tolerance  |    1e-4 |
-| Absolute tolerance  |    1e-6 |
-
-Non-differentiable points, such as ReLU at zero, are tested separately.
+The datasets used in the experiments are generated programmatically. No external dataset is required.
 
 ## Testing
 
-GradCore includes an extensive automated test suite covering tensor operations, automatic differentiation, numerical stability, neural network modules, optimization, and edge cases.
+GradCore's core implementation has 181 passing automated tests and approximately 99% statement coverage.
 
 ```bash
-python -m pytest --cov=gradcore --cov-report=term-missing
+python -m pytest -v
 ```
 
-Latest verified core test results:
+Run coverage analysis:
+
+```bash
+python -m pytest \
+    --cov=gradcore \
+    --cov-report=term-missing
+```
+
+### Test Coverage
+
+| Component | Validation |
+|---|---|
+| Tensor | Initialization, properties, and data representation |
+| Operators | Forward and backward correctness |
+| Autograd | Topological traversal and gradient accumulation |
+| Broadcasting | Shape-aware gradient reduction |
+| Gradient Checks | Finite difference validation |
+| Loss Functions | Classification correctness and numerical stability |
+| Neural Networks | Module composition and parameter discovery |
+| Optimization | Gradient reset and parameter updates |
+| Edge Cases | Invalid inputs and repeated backward execution |
+
+The test suite covers mathematical correctness, numerical stability, and framework behavior.
+
+### Gradient Check Results
+
+| Metric | Result |
+|---|---:|
+| Smooth gradient checks | 18/18 passed |
+| ReLU boundary convention | Passed |
+| Total gradient validation tests | 19/19 passed |
+
+Run gradient validation independently:
+
+```bash
+python -m pytest tests/test_gradcheck.py -v
+```
+
+### Verified Core Results
 
 ```text
 181 passed
@@ -329,84 +686,117 @@ Latest verified core test results:
 99% statement coverage
 ```
 
-Test categories:
-
-- Tensor initialization and properties
-- Forward and backward operations
-- Broadcasting and gradient accumulation
-- Finite difference gradient checks
-- Loss functions
-- Neural network modules
-- Optimizer behavior
-- Numerical stability
-- Shared parameters
-- Repeated backward execution
-- Invalid inputs and dimensions
+The reported coverage refers to the core implementation before the addition of the training and CLI modules. The CLI has also been validated through a successful end-to-end multiclass training execution.
 
 ## Project Structure
 
 ```text
 gradcore/
+├── benchmarks/
+│   ├── results.json
+│   ├── loss_history.csv
+│   └── loss_curve.png
 ├── src/
 │   ├── gradcore/
 │   │   ├── __init__.py
-│   │   ├── tensor.py
-│   │   ├── nn.py
+│   │   ├── cli.py
 │   │   ├── losses.py
+│   │   ├── nn.py
 │   │   ├── optim.py
-│   │   ├── training.py
-│   │   └── cli.py
+│   │   ├── tensor.py
+│   │   └── training.py
 │   └── examples/
-│       ├── train_xor.py
-│       └── train_multiclass.py
+│       ├── train_multiclass.py
+│       └── train_xor.py
 ├── tests/
-│   ├── test_tensor.py
-│   ├── test_operators.py
 │   ├── test_autograd.py
+│   ├── test_edge_cases.py
 │   ├── test_gradcheck.py
 │   ├── test_losses.py
 │   ├── test_nn.py
+│   ├── test_operators.py
 │   ├── test_optim.py
-│   └── test_edge_cases.py
-├── benchmarks/
+│   └── test_tensor.py
+├── LICENSE
+├── README.md
 ├── pyproject.toml
-└── README.md
+└── requirements.lock
 ```
 
 ## Dependencies
 
-**Core**
+### Core
 
-- Python
 - NumPy
 
-**Training and visualization**
+### Training and Visualization
 
 - Trickle (`tricklepy`)
 - Matplotlib
 
-**Development**
+### Development and Distribution
 
 - pytest
 - pytest-cov
+- build
+- twine
 
-Trickle provides the mini-batch processing infrastructure used in GradCore's multiclass training pipeline.
+The core implementation does not depend on PyTorch, TensorFlow, JAX, or any external automatic differentiation framework.
+
+Training and visualization dependencies are optional and remain independent of the core runtime.
+
+## Design Principles
+
+- **First Principles** — Implement differentiation mechanisms rather than delegate them to external frameworks.
+- **Mathematical Correctness** — Validate analytical gradients against numerical approximations.
+- **Explicit Control** — Keep gradient computation and optimization visible to the developer.
+- **Composition Over Complexity** — Build neural networks through independent, reusable modules.
+- **Numerical Stability** — Avoid preventable overflow and underflow in classification operations.
+- **Minimal Dependencies** — Keep the core runtime independent of training and visualization utilities.
+- **Reproducibility** — Use deterministic experiments and preserve raw benchmark results.
+- **Separation of Concerns** — Keep mathematical operations, model abstractions, optimization, and orchestration independent.
 
 ## Known Limitations
 
-GradCore is an educational and experimental framework rather than a production-ready replacement for established deep learning libraries.
+- Execution is CPU-only.
+- Tensor representation uses float64.
+- Matrix multiplication supports two-dimensional tensors.
+- Sum and mean reduce over the entire tensor.
+- Cross Entropy supports mean reduction and integer class labels.
+- Higher-order differentiation is not supported.
+- SGD is the only implemented optimizer.
+- Parameter discovery does not traverse lists or dictionaries.
+- Computation graph traversal is recursive.
+- Tensor mutation between forward and backward execution is unsupported.
+- General mathematical operations may propagate non-finite values according to NumPy behavior.
+- Distributed training and mixed-precision execution are not supported.
+- Existing benchmark files are overwritten when training is repeated.
 
-Current limitations include:
+GradCore is an educational and experimental deep learning library, not a production-ready replacement for established frameworks.
 
-- CPU-only execution
-- Float64 tensor representation
-- Matrix multiplication limited to two-dimensional tensors
-- Sum and mean reductions over the entire tensor
-- Mean reduction for Cross Entropy
-- No higher-order differentiation
-- No automatic parameter discovery inside lists or dictionaries
-- No protection against tensor mutation between forward and backward execution
-- Limited handling of non-finite values across general tensor operations
-- No distributed or mixed-precision training
+## Contributing
 
-For non-scalar outputs, calling `backward()` implicitly seeds the output gradient with ones.
+Issues, suggestions, and pull requests are welcome.
+
+Before submitting changes, install the development dependencies and run the test suite:
+
+```bash
+pip install -e ".[dev,training]"
+python -m pytest
+```
+
+New differentiable operations should include forward correctness tests, backward correctness tests, and finite difference gradient validation.
+
+## License
+
+See the [LICENSE](LICENSE) file for licensing information.
+
+## Author
+
+**[Caner Çakır](https://www.ccakir.com.tr)**
+
+[GitHub](https://github.com/ccakirr) · [PyPI](https://pypi.org/project/gradcore/)
+
+---
+
+**GradCore — Deep learning from first principles.**

@@ -37,6 +37,7 @@ training = ["tricklepy", "matplotlib"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["gradcore*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -51,3 +52,4 @@ show_missing = true
 
 [project.scripts]
 gradcore-train = "gradcore.cli:main"
+
